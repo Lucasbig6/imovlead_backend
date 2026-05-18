@@ -4,6 +4,7 @@ from sqlmodel import SQLModel
 
 from app.core.database import engine
 from app.api.routes.usuarios import router as usuarios_router
+from app.api.routes.leads import router as leads_router
 from app.models.usuario import Usuario
 
 from app.api.routes.auth import router as auth_router
@@ -30,7 +31,7 @@ app.router.lifespan_context = lifespan
 # Inclusão das rotas
 app.include_router(auth_router)
 app.include_router(usuarios_router)
-
+app.include_router(leads_router)
 @app.get("/")
 async def root():
     return {"status": "running"}

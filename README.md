@@ -77,3 +77,38 @@ Notas:
 - A senha **não** é retornada pela API; ela é armazenada como hash (`senha_hash`) usando `bcrypt` (`app/core/security.py`).
 - Email duplicado retorna `409`.
 
+## Leads (CRUD)
+
+Rotas (ver `app/api/routes/leads.py`):
+
+- `GET /leads` — lista leads do usuário logado
+- `POST /leads` — cria lead (responsável = usuário logado)
+- `GET /leads/{lead_id}` — busca lead por id (somente do usuário logado)
+- `PUT /leads/{lead_id}` — atualiza lead (somente do usuário logado)
+- `DELETE /leads/{lead_id}` — remove lead (204, somente do usuário logado)
+
+### Exemplo de payload (criar lead)
+
+```json
+{
+  "nome": "Maria",
+  "email": "maria@email.com",
+  "telefone": "85999990000",
+  "origem": "Instagram",
+  "observacao": "Quer apartamento de 2 quartos"
+}
+```
+
+### Exemplo de payload (atualizar lead)
+
+```json
+{
+  "status": "EM_ATENDIMENTO",
+  "temperatura": "QUENTE",
+  "observacao": "Agendou visita para sexta"
+}
+```
+
+Notas:
+
+- O `responsavel_id` é controlado pelo backend e não pode ser trocado via update.

@@ -5,11 +5,16 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 class UsuarioCreate(BaseModel):
-    nome: str
-    email: EmailStr
-    senha: str = Field(min_length=8)
+    nome: str = Field(min_length=3)
+    email: EmailStr = Field(unique=True)
+    senha: str = Field(
+        min_length=8, 
+        max_length=32
+    )
+
     cargo: str
-    ativo: bool = True
+    ativo: bool
+
 
 class UsuarioUpdate(BaseModel):
     nome: Optional[str] = None

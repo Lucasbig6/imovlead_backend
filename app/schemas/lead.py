@@ -1,7 +1,19 @@
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr
-from typing import Optional
+from typing import Optional, Literal, TypeAlias
 from uuid import UUID
+
+LeadStatus: TypeAlias = Literal[
+    "NOVO",
+    "EM_ATENDIMENTO",
+    "QUALIFICADO",
+    "VISITA_AGENDADA",
+    "PROPOSTA_ENVIADA",
+    "FECHADO",
+    "PERDIDO",
+]
+
+LeadTemperatura: TypeAlias = Literal["FRIO", "MORNO", "QUENTE"]
 
 class LeadCreate(BaseModel):
     nome: str
@@ -15,8 +27,8 @@ class LeadUpdate(BaseModel):
     email: Optional[EmailStr] = None
     telefone: Optional[str] = None
     origem: Optional[str] = None
-    status: Optional[str] = None
-    temperatura: Optional[str] = None
+    status: Optional[LeadStatus] = None
+    temperatura: Optional[LeadTemperatura] = None
     observacao: Optional[str] = None
 
 class LeadRead(BaseModel):
@@ -27,8 +39,8 @@ class LeadRead(BaseModel):
     email: Optional[EmailStr] = None
     telefone: str
     origem: str
-    status: str
-    temperatura: str
+    status: LeadStatus
+    temperatura: LeadTemperatura
     observacao: Optional[str] = None
     responsavel_id: UUID
 

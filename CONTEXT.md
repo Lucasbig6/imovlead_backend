@@ -24,6 +24,36 @@ Este arquivo serve como “memória” do projeto: o que já foi feito, decisõe
 - Schemas em `app/schemas/lead.py`:
   - `LeadCreate`, `LeadUpdate`, `LeadResponse` (com `created_at`/`updated_at` e `from_attributes=True`).
 
+### Imóveis
+
+- CRUD completo em `app/api/routes/imoveis.py`:
+  - Rotas protegidas via JWT (`get_current_user`).
+  - `GET /imoveis` com filtros opcionais: `cidade`, `bairro`, `status`, `tipo`.
+  - Soft delete: `DELETE /imoveis/{id}` preenche `deleted_at` (não remove do banco).
+- Schemas em `app/schemas/imovel.py`: `ImovelCreate`, `ImovelUpdate`, `ImovelResponse`.
+- Model em `app/models/imovel.py` com `created_at/updated_at/deleted_at`.
+
+### Atendimentos
+
+- CRUD completo em `app/api/routes/atendimentos.py`:
+  - Rotas protegidas via JWT (`get_current_user`).
+  - `GET /atendimentos` com filtros opcionais: `status`, `lead_id`, `imovel_id`, `responsavel_id`.
+  - Soft delete: `DELETE /atendimentos/{id}` preenche `deleted_at`.
+  - Regras na criação/atualização: valida existência de `lead` e `imovel` e impede vínculo com imóvel deletado (e lead deletado, quando aplicável).
+- Schemas em `app/schemas/atendimento.py` (`AtendimentoCreate`, `AtendimentoUpdate`, `AtendimentoResponse`) com enum simples de status (constantes).
+- Model em `app/models/atendimento.py` com FKs para `leads/imoveis/usuarios` e `created_at/updated_at/deleted_at`.
+
+### Mensagens de Atendimento (Timeline)
+
+- CRUD completo em `app/api/routes/mensagens_atendimento.py`:
+  - Rotas protegidas via JWT.
+  - Soft delete: `DELETE /mensagens-atendimento/{id}` preenche `deleted_at`.
+  - `GET /mensagens-atendimento` com filtros: `atendimento_id`, `tipo`, `criado_por_id` e ordenação por `created_at ASC`.
+  - Regras na criação: valida existência do atendimento e impede criação em atendimento deletado; `criado_por_id` é o usuário logado.
+- Schemas em `app/schemas/mensagem_atendimento.py` com tipos de mensagem (constantes) e response adequado para timeline.
+- Model em `app/models/mensagem_atendimento.py` com FK para `atendimentos` e `usuarios` e campos de auditoria.
+- Endpoint de timeline: `GET /atendimentos/{id}/timeline` retorna mensagens cronológicas ignorando deletadas.
+
 ## Decisões e padrões
 
 - Padrão de rotas segue o estilo de `usuarios` (validações simples, `HTTPException` com mensagens diretas).
@@ -41,10 +71,16 @@ Este arquivo serve como “memória” do projeto: o que já foi feito, decisõe
 
 ## Próximos passos (checklist)
 
-- [ ] Definir valores válidos de `Lead.status` e `Lead.temperatura` e aplicar no schema/model.
-- [ ] Adicionar migrações com Alembic (se for usar em produção) ao invés de `create_all`.
-- [ ] Documentar exemplos de autenticação (como obter token e usar `Authorization: Bearer`).
+- [x] Definir valores válidos de `Lead.status` e `Lead.temperatura` e aplicar no schema/model.
+- [x] Adicionar migrações com Alembic ao invés de `create_all`.
+- [x] Documentar exemplos de autenticação (como obter token e usar `Authorization: Bearer`).
+- [ ] (Opcional) Adicionar validações para `Imovel.status/tipo` (valores permitidos) e constraints de domínio.
+- [ ] (Opcional) Restringir visibilidade de Atendimentos por `responsavel_id` (hoje o GET lista todos; avaliar requisito).
 
 ## Log (atualize ao concluir)
 
 - 2026-05-18: Adicionado CRUD de Leads (GET/POST/GET by id/PUT/DELETE) e schemas `LeadUpdate/LeadRead`.
+- 2026-05-19: Validação de `status/temperatura` via schema (valores permitidos), scaffolding do Alembic + migração inicial, e docs de autenticação no README.
+- 2026-05-19: Implementada entidade Imóveis (model/schemas/rotas CRUD), filtros no `GET /imoveis`, soft delete via `deleted_at`, router registrado no `main.py` e migração Alembic de `imoveis`.
+- 2026-05-19: Implementada entidade Atendimentos (model/schemas/rotas CRUD), filtros no `GET /atendimentos`, soft delete via `deleted_at`, validação de `lead/imovel` na criação/atualização, router registrado no `main.py` e migração Alembic de `atendimentos`.
+- 2026-05-19: Implementada entidade MensagensAtendimento (model/schemas/CRUD + filtros + ordenação), soft delete via `deleted_at`, validação de atendimento na criação/atualização, endpoint `GET /atendimentos/{id}/timeline`, router registrado no `main.py` e migração Alembic de `mensagens_atendimento`.

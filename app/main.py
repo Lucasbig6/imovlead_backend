@@ -1,13 +1,13 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from sqlmodel import SQLModel
 
-from app.core.database import engine
 from app.api.routes.usuarios import router as usuarios_router
 from app.api.routes.leads import router as leads_router
-from app.models.usuario import Usuario
 
 from app.api.routes.auth import router as auth_router
+from app.api.routes.imoveis import router as imoveis_router
+from app.api.routes.atendimentos import router as atendimentos_router
+from app.api.routes.mensagens_atendimento import router as mensagens_atendimento_router
 
 
 app = FastAPI(
@@ -22,8 +22,6 @@ app = FastAPI(
 )
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Cria as tabelas no banco de dados ao iniciar
-    SQLModel.metadata.create_all(engine)
     yield
 
 app.router.lifespan_context = lifespan
@@ -32,6 +30,9 @@ app.router.lifespan_context = lifespan
 app.include_router(auth_router)
 app.include_router(usuarios_router)
 app.include_router(leads_router)
+app.include_router(imoveis_router)
+app.include_router(atendimentos_router)
+app.include_router(mensagens_atendimento_router)
 @app.get("/")
 async def root():
     return {"status": "running"}

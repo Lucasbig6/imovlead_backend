@@ -12,13 +12,9 @@ from app.api.routes.mensagens_atendimento import router as mensagens_atendimento
 
 app = FastAPI(
     title="ImovLead API",
-    description="API para o sistema de gestão imobiliária ImovLead. Permite gerenciar usuários, imóveis, clientes e leads de forma eficiente.",
+    description="API para o sistema de gestão imobiliária ImovLead. Focado em gerenciamento de leads, imóveis e atendimentos.",
     
     version="0.1.0",
-    contact={
-        "name": "Suporte ImovLead",
-        "email": "suporte@imovlead.com.br",
-    },
 )
 @asynccontextmanager
 async def lifespan(app: FastAPI):

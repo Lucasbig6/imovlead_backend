@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, and_, select
 
 from app.core.database import get_session
@@ -82,6 +82,8 @@ def listar_atendimentos(
     lead_id: Optional[UUID] = None,
     imovel_id: Optional[UUID] = None,
     responsavel_id: Optional[UUID] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     session: Session = Depends(get_session),
     current_user: Usuario = Depends(get_current_user),
 ):
@@ -97,7 +99,10 @@ def listar_atendimentos(
         where_clauses.append(Atendimento.responsavel_id == responsavel_id)
 
     atendimentos = session.exec(
-        select(Atendimento).where(and_(*where_clauses))
+        select(Atendimento)
+        .where(and_(*where_clauses))
+        .offset(skip)
+        .limit(limit)
     ).all()
 
     return atendimentos

@@ -17,6 +17,7 @@ from app.models.lead import Lead  # noqa: F401,E402
 from app.models.imovel import Imovel  # noqa: F401,E402
 from app.models.mensagem_atendimento import MensagemAtendimento  # noqa: F401,E402
 from app.models.usuario import Usuario  # noqa: F401,E402
+from app.models.audit_log import AuditLog  # noqa: F401,E402
 
 config = context.config
 

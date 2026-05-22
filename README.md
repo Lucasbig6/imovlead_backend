@@ -46,6 +46,15 @@ Endpoints úteis:
 - Swagger: `http://127.0.0.1:8000/docs`
 - ReDoc: `http://127.0.0.1:8000/redoc`
 
+## Paginação (padrão 20)
+
+Os endpoints de listagem suportam:
+
+- `skip` (default `0`) — quantos registros pular
+- `limit` (default `20`, máx `100`) — quantos registros retornar
+
+Exemplo: `GET /imoveis?skip=0&limit=20`
+
 ## Observações de banco
 
 - As tabelas são criadas via **migrações Alembic** (não via `create_all` no startup).
@@ -68,7 +77,7 @@ Para gerar novas migrações (após alterar models):
 
 Rotas (ver `app/api/routes/usuarios.py`):
 
-- `GET /usuarios` — lista usuários
+- `GET /usuarios` — lista usuários (com paginação `skip/limit`)
 - `POST /usuarios` — cria usuário
 - `GET /usuarios/{usuario_id}` — busca por id (UUID)
 - `PUT /usuarios/{usuario_id}` — atualiza usuário
@@ -95,7 +104,7 @@ Notas:
 
 Rotas (ver `app/api/routes/leads.py`):
 
-- `GET /leads` — lista leads do usuário logado
+- `GET /leads` — lista leads do usuário logado (com paginação `skip/limit`)
 - `POST /leads` — cria lead (responsável = usuário logado)
 - `GET /leads/{lead_id}` — busca lead por id (somente do usuário logado)
 - `PUT /leads/{lead_id}` — atualiza lead (somente do usuário logado)
@@ -131,7 +140,7 @@ Notas:
 
 Rotas (ver `app/api/routes/imoveis.py`):
 
-- `GET /imoveis` — lista imóveis (com filtros opcionais)
+- `GET /imoveis` — lista imóveis (com filtros opcionais e paginação `skip/limit`)
 - `POST /imoveis` — cria imóvel
 - `GET /imoveis/{imovel_id}` — busca por id (UUID)
 - `PUT /imoveis/{imovel_id}` — atualiza imóvel
@@ -149,7 +158,7 @@ Exemplos:
 
 Rotas (ver `app/api/routes/atendimentos.py`):
 
-- `GET /atendimentos` — lista atendimentos (com filtros opcionais)
+- `GET /atendimentos` — lista atendimentos (com filtros opcionais e paginação `skip/limit`)
 - `POST /atendimentos` — cria atendimento (valida `lead_id` e `imovel_id`)
 - `GET /atendimentos/{atendimento_id}` — busca por id
 - `PUT /atendimentos/{atendimento_id}` — atualiza atendimento (revalida `lead_id/imovel_id` quando alterados)
@@ -172,7 +181,7 @@ Exemplos:
 
 Rotas (ver `app/api/routes/mensagens_atendimento.py`):
 
-- `GET /mensagens-atendimento` — lista mensagens (com filtros e ordenação por `created_at ASC`)
+- `GET /mensagens-atendimento` — lista mensagens (com filtros, paginação `skip/limit` e ordenação por `created_at ASC`)
 - `POST /mensagens-atendimento` — cria mensagem (valida atendimento; `criado_por_id` = usuário logado)
 - `GET /mensagens-atendimento/{mensagem_id}` — busca por id
 - `PUT /mensagens-atendimento/{mensagem_id}` — edita `mensagem/tipo/atendimento_id` (não edita `criado_por_id/created_at`)
@@ -189,6 +198,24 @@ Exemplos:
 ### Tipos permitidos (Mensagens)
 
 - `tipo`: `OBSERVACAO`, `LIGACAO`, `WHATSAPP`, `EMAIL`, `VISITA`, `PROPOSTA`, `SISTEMA`
+
+## Auditoria
+
+Rotas (ver `app/api/routes/auditoria.py`):
+
+- `POST /auditoria` — cria evento de auditoria (ator = usuário logado; captura `ip` e `user-agent`)
+- `GET /auditoria` — lista eventos (usuário comum vê apenas os próprios; `cargo=admin` pode filtrar por `actor_id`)
+
+Nota: no model do banco o campo chama `meta` (coluna `metadata`) porque `metadata` é reservado no SQLAlchemy.
+
+Filtros suportados no `GET /auditoria`:
+
+- `actor_id` (somente admin)
+- `action`
+- `entity_type`
+- `entity_id`
+- `created_from` / `created_to` (ISO datetime)
+- `skip` / `limit`
 
 ## Autenticação (JWT)
 

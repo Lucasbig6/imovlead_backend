@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
@@ -25,12 +25,16 @@ router = APIRouter(
 # Endpoint para listar todos os usuários
 @router.get("/", response_model=list[UsuarioResponse])
 def listar_usuarios(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     session: Session = Depends(get_session),
     current_user: Usuario = Depends(get_current_user)
 ):
     
     usuarios = session.exec(
         select(Usuario)
+        .offset(skip)
+        .limit(limit)
     ).all()
 
     return usuarios

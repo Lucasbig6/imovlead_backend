@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, and_, select
 
 from app.core.database import get_session
@@ -69,6 +69,8 @@ def listar_mensagens_atendimento(
     atendimento_id: Optional[UUID] = None,
     tipo: Optional[str] = None,
     criado_por_id: Optional[UUID] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     session: Session = Depends(get_session),
     current_user: Usuario = Depends(get_current_user),
 ):
@@ -85,6 +87,8 @@ def listar_mensagens_atendimento(
         select(MensagemAtendimento)
         .where(and_(*where_clauses))
         .order_by(MensagemAtendimento.created_at)
+        .offset(skip)
+        .limit(limit)
     ).all()
 
     return mensagens
@@ -138,4 +142,3 @@ def deletar_mensagem_atendimento(
 
     session.add(mensagem)
     session.commit()
-

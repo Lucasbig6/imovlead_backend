@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, and_, select
 
 from app.core.database import get_session
@@ -63,6 +63,8 @@ def listar_imoveis(
     bairro: Optional[str] = None,
     status: Optional[str] = None,
     tipo: Optional[str] = None,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
     session: Session = Depends(get_session),
     current_user: Usuario = Depends(get_current_user),
 ):
@@ -78,7 +80,10 @@ def listar_imoveis(
         where_clauses.append(Imovel.tipo == tipo.strip())
 
     imoveis = session.exec(
-        select(Imovel).where(and_(*where_clauses))
+        select(Imovel)
+        .where(and_(*where_clauses))
+        .offset(skip)
+        .limit(limit)
     ).all()
 
     return imoveis
@@ -153,4 +158,3 @@ def deletar_imovel(
 
     session.add(imovel)
     session.commit()
-

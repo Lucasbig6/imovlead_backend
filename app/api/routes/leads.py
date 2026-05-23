@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from sqlmodel import Session, select
+from sqlalchemy import func
 
 from app.core.database import get_session
 
@@ -80,6 +81,23 @@ def listar_leads(
     ).all()
 
     return leads
+
+
+@router.get(
+    "/count",
+    response_model=int
+)
+def contar_leads(
+    status: str | None = None,
+    session: Session = Depends(get_session),
+    current_user: Usuario = Depends(get_current_user)
+):
+    query = select(func.count()).select_from(Lead).where(Lead.responsavel_id == current_user.id)
+    if status is not None:
+        query = query.where(Lead.status == status.strip())
+
+    count = session.exec(query).one()
+    return int(count)
 
 
 @router.get(

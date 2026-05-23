@@ -71,3 +71,8 @@ class ImovelRead(BaseModel):
 class ImovelResponse(ImovelRead):
     pass
 
+
+class ImovelComInteresseResponse(ImovelRead):
+    atendimentos_total: int
+    leads_distintos: int
+    ultimo_contato: Optional[datetime] = None

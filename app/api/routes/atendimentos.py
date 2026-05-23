@@ -4,6 +4,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, and_, select
+from sqlalchemy import func
+from sqlalchemy.exc import ProgrammingError
 
 from app.core.database import get_session
 from app.core.deps import get_current_user
@@ -106,6 +108,31 @@ def listar_atendimentos(
     ).all()
 
     return atendimentos
+
+
+@router.get("/count", response_model=int)
+def contar_atendimentos(
+    session: Session = Depends(get_session),
+    current_user: Usuario = Depends(get_current_user),
+):
+    try:
+        count = session.exec(
+            select(func.count())
+            .select_from(Atendimento)
+            .where(
+                and_(
+                    Atendimento.deleted_at.is_(None),
+                    Atendimento.responsavel_id == current_user.id,
+                )
+            )
+        ).one()
+        return int(count)
+    except ProgrammingError as exc:
+        # Banco ainda sem migrations: evita 500 no dashboard
+        message = str(exc).lower()
+        if "does not exist" in message and "relation" in message:
+            return 0
+        raise
 
 
 @router.get("/{atendimento_id}", response_model=AtendimentoResponse)

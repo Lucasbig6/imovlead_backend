@@ -4,12 +4,21 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlmodel import Session, and_, select
+from sqlalchemy import func
+from sqlalchemy.exc import ProgrammingError
 
 from app.core.database import get_session
 from app.core.deps import get_current_user
+from app.models.atendimento import Atendimento
 from app.models.imovel import Imovel
 from app.models.usuario import Usuario
-from app.schemas.imovel import ImovelCreate, ImovelResponse, ImovelUpdate
+from app.schemas.imovel import (
+    ImovelComInteresseResponse,
+    ImovelCreate,
+    ImovelRead,
+    ImovelResponse,
+    ImovelUpdate,
+)
 
 router = APIRouter(
     prefix="/imoveis",
@@ -87,6 +96,72 @@ def listar_imoveis(
     ).all()
 
     return imoveis
+
+
+@router.get("/com-interesse", response_model=list[ImovelComInteresseResponse])
+def listar_imoveis_com_interesse(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    session: Session = Depends(get_session),
+    current_user: Usuario = Depends(get_current_user),
+):
+    try:
+        rows = session.exec(
+            select(
+                Imovel,
+                func.count(Atendimento.id).label("atendimentos_total"),
+                func.count(func.distinct(Atendimento.lead_id)).label("leads_distintos"),
+                func.max(Atendimento.data_ultimo_contato).label("ultimo_contato"),
+            )
+            .join(Atendimento, Atendimento.imovel_id == Imovel.id)
+            .where(
+                and_(
+                    Imovel.deleted_at.is_(None),
+                    Atendimento.deleted_at.is_(None),
+                    Atendimento.responsavel_id == current_user.id,
+                )
+            )
+            .group_by(Imovel.id)
+            .order_by(func.count(func.distinct(Atendimento.lead_id)).desc(), func.count(Atendimento.id).desc())
+            .offset(skip)
+            .limit(limit)
+        ).all()
+    except ProgrammingError as exc:
+        # Banco ainda sem migrations: evita 500 no dashboard/listas
+        message = str(exc).lower()
+        if "does not exist" in message and "relation" in message:
+            return []
+        raise
+
+    items: list[ImovelComInteresseResponse] = []
+    for imovel, atendimentos_total, leads_distintos, ultimo_contato in rows:
+        items.append(
+            ImovelComInteresseResponse(
+                **ImovelRead.model_validate(imovel).model_dump(),
+                atendimentos_total=int(atendimentos_total or 0),
+                leads_distintos=int(leads_distintos or 0),
+                ultimo_contato=ultimo_contato,
+            )
+        )
+    return items
+
+
+@router.get("/count", response_model=int)
+def contar_imoveis(
+    session: Session = Depends(get_session),
+    current_user: Usuario = Depends(get_current_user),
+):
+    try:
+        count = session.exec(
+            select(func.count()).select_from(Imovel).where(Imovel.deleted_at.is_(None))
+        ).one()
+        return int(count)
+    except ProgrammingError as exc:
+        # Banco ainda sem migrations: evita 500 no dashboard
+        message = str(exc).lower()
+        if "does not exist" in message and "relation" in message:
+            return 0
+        raise
 
 
 @router.get("/{imovel_id}", response_model=ImovelResponse)
